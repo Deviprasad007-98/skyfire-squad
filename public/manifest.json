@@ -1,0 +1,18 @@
+{
+  "name": "Skyfire Squad",
+  "short_name": "Skyfire",
+  "description": "Fast-paced 2D multiplayer jetpack arena shooter.",
+  "start_url": "/index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#141c2b",
+  "theme_color": "#141c2b",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

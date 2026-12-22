@@ -1,0 +1,22 @@
+{
+  "appId": "com.skyfiresquad.game",
+  "appName": "Skyfire Squad",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "backgroundColor": "#141c2b"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#141c2b",
+      "showSpinner": false
+    }
+  }
+}

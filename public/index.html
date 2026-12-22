@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141c2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Skyfire Squad — Multiplayer Jetpack Arena</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Main Menu Overlay -->
+  <div id="menuOverlay" class="overlay">
+    <div class="card">
+      <div class="menu-header">
+        <div class="brand">
+          <img src="icons/icon.svg" alt="Skyfire Squad" />
+          <div>
+            <h1>SKYFIRE SQUAD</h1>
+            <p>2D Multiplayer Jetpack Arena Shooter</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
+          <button id="btnSettings" class="icon-btn" title="Server Settings">⚙</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="playerName">Callsign</label>
+          <input id="playerName" type="text" maxlength="14" placeholder="Soldier" />
+        </div>
+        <div class="field">
+          <label>Armor Color</label>
+          <div id="colorSwatches" class="color-swatches"></div>
+        </div>
+        <div class="field">
+          <label for="mapSelect">Arena Map</label>
+          <select id="mapSelect">
+            <option value="outpost">Outpost Ridge (Desert)</option>
+            <option value="canyon">Canyon Bunker (Sunset)</option>
+            <option value="skyruins">Sky Ruins (Dusk)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="modeSelect">Game Mode</label>
+          <select id="modeSelect">
+            <option value="ffa">Free-For-All</option>
+            <option value="tdm">Team Deathmatch (2v2+)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="btnCreateRoom" class="btn btn-primary">Create Room</button>
+        <button id="btnOfflineBots" class="btn btn-green">Play vs Bots (Offline)</button>
+      </div>
+
+      <div class="join-row">
+        <input id="roomCodeInput" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="ROOM CODE" />
+        <button id="btnJoinRoom" class="btn btn-blue">Join</button>
+      </div>
+
+      <div id="inviteBanner" class="invite-banner hidden"></div>
+      <div id="menuStatus" class="status-msg"></div>
+
+      <div class="hint-bar">
+        <span><strong>PC:</strong> WASD/Arrows • Mouse Shoot • Right-Click/G Grenade • F Melee • Q Swap • R Reload • Z Zoom</span>
+        <span><strong>Mobile:</strong> Dual Thumbsticks + Action Buttons</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server Settings Modal (for Play Store APK pointing to deployed server) -->
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="card" style="max-width: 460px;">
+      <div class="lobby-header">
+        <h2 style="margin:0;">Multiplayer Server</h2>
+        <button id="btnCloseSettings" class="icon-btn">✕</button>
+      </div>
+      <div class="field" style="margin-bottom: 12px;">
+        <label for="serverUrlInput">WebSocket Server URL</label>
+        <input id="serverUrlInput" type="text" placeholder="Auto (same host)" />
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin:0 0 14px;">
+        Leave blank when playing on localhost or your hosted web URL. When packaged for Google Play Store, enter your deployed server (e.g. <code>wss://your-app.onrender.com</code>).
+      </p>
+      <div class="actions-row">
+        <button id="btnSaveSettings" class="btn btn-primary">Save</button>
+        <button id="btnResetSettings" class="btn btn-ghost">Reset Auto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Lobby Overlay -->
+  <div id="lobbyOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="lobby-header">
+        <div>
+          <div style="font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.08em;">ROOM CODE</div>
+          <div id="lobbyCode" class="room-badge">----</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <button id="btnShareInvite" class="btn btn-primary" style="padding:8px 12px;">Share Invite</button>
+          <button id="btnCopyCode" class="btn btn-ghost" style="padding:8px 12px;">Copy Code</button>
+        </div>
+      </div>
+
+      <div id="inviteLinkBox" class="invite-link-box hidden"></div>
+
+      <div class="form-grid" id="hostControls">
+        <div class="field">
+          <label for="lobbyMapSelect">Map</label>
+          <select id="lobbyMapSelect">
+            <option value="outpost">Outpost Ridge</option>
+            <option value="canyon">Canyon Bunker</option>
+            <option value="skyruins">Sky Ruins</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="lobbyModeSelect">Mode</label>
+          <select id="lobbyModeSelect">
+            <option value="ffa">Free-For-All</option>
+            <option value="tdm">Team Deathmatch</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="lobbyBotSelect">AI Bots</label>
+          <select id="lobbyBotSelect">
+            <option value="0">0 Bots (Players Only)</option>
+            <option value="2" selected>2 Bots</option>
+            <option value="4">4 Bots</option>
+            <option value="6">6 Bots</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="lobbyTimeSelect">Match Time</label>
+          <select id="lobbyTimeSelect">
+            <option value="120">2 Minutes</option>
+            <option value="180" selected>3 Minutes</option>
+            <option value="300">5 Minutes</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="font-size:11px; font-weight:800; color:var(--muted); letter-spacing:0.06em;">SQUAD LOBBY</div>
+      <div id="lobbyPlayers" class="player-list"></div>
+
+      <div class="actions-row" style="margin-bottom:0;">
+        <button id="btnStartMatch" class="btn btn-green">Start Match</button>
+        <button id="btnLeaveRoom" class="btn btn-danger">Leave Room</button>
+      </div>
+      <div id="lobbyStatus" class="status-msg"></div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left-bars">
+        <div class="meter-label"><span>HP</span><span id="hudHpText">100</span></div>
+        <div class="meter"><div id="hudHpFill" class="meter-fill meter-hp" style="width:100%;"></div></div>
+        <div class="meter-label"><span>JETPACK</span><span id="hudFuelText">100%</span></div>
+        <div class="meter"><div id="hudFuelFill" class="meter-fill meter-fuel" style="width:100%;"></div></div>
+      </div>
+
+      <div class="hud-center">
+        <span id="hudScoreLeft" class="score-blue hidden">0</span>
+        <span id="hudTimer">03:00</span>
+        <span id="hudScoreRight" class="score-red hidden">0</span>
+      </div>
+
+      <div class="hud-right-controls">
+        <button id="btnToggleTouch" class="hud-pill-btn" title="Toggle Touch Controls">🎮</button>
+        <button id="btnMute" class="hud-pill-btn" title="Mute Audio">🔊</button>
+        <button id="btnScoreboard" class="hud-pill-btn">Tab</button>
+        <button id="btnExitMatch" class="hud-pill-btn" style="color:#fca5a5;">✕</button>
+      </div>
+    </div>
+
+    <div id="killFeed" class="kill-feed"></div>
+
+    <div id="hudWeapon" class="hud-weapon" title="Click or press Q to switch weapon">
+      <span id="hudWeaponName" class="weapon-name">M4 CARBINE</span>
+      <span id="hudAmmo" class="weapon-ammo">28</span>
+      <span id="hudGrenades" class="grenade-badge">💣 2</span>
+    </div>
+
+    <div id="respawnBanner" class="respawn-banner hidden">
+      RESPAWNING IN <span id="respawnTime">3.0</span>s
+    </div>
+  </div>
+
+  <!-- Mobile Dual Virtual Thumbsticks -->
+  <div id="touchControls" class="hidden">
+    <div id="moveZone" class="stick-zone">
+      <div class="stick-hint stick-hint-left">MOVE / ▲ JET</div>
+    </div>
+    <div id="aimZone" class="stick-zone">
+      <div class="stick-hint stick-hint-right">AIM / FIRE</div>
+    </div>
+
+    <div id="moveStick" class="stick-base hidden"><div id="moveKnob" class="stick-knob"></div></div>
+    <div id="aimStick" class="stick-base hidden"><div id="aimKnob" class="stick-knob"></div></div>
+
+    <div class="touch-actions">
+      <button id="touchGrenade" class="touch-btn">💣<span>GRN</span></button>
+      <button id="touchMelee" class="touch-btn">⚔<span>HIT</span></button>
+      <button id="touchSwap" class="touch-btn">⇄<span>GUN</span></button>
+      <button id="touchReload" class="touch-btn">↻<span>RLD</span></button>
+      <button id="touchZoom" class="touch-btn">🔍<span>ZM</span></button>
+    </div>
+  </div>
+
+  <!-- Portrait Phone Rotate Prompt -->
+  <div id="rotateHint" class="rotate-hint hidden">
+    <div class="rotate-card">
+      <div style="font-size:36px; margin-bottom:6px;">📱↻</div>
+      <div style="font-weight:900; font-size:17px;">Rotate Phone to Landscape</div>
+      <div style="font-size:12px; color:#cbd5e1; margin:6px 0 12px;">Best played sideways with twin thumbsticks!</div>
+      <button id="btnDismissRotate" class="btn btn-primary" style="padding:8px 16px;">Play Anyway</button>
+    </div>
+  </div>
+
+  <!-- Scoreboard Overlay -->
+  <div id="scoreboardOverlay" class="overlay hidden">
+    <div class="card" style="max-width:520px;">
+      <div class="lobby-header">
+        <h2 style="margin:0;">SCOREBOARD</h2>
+        <span id="sbModeLabel" style="font-size:12px; color:var(--muted); font-weight:800;">FREE-FOR-ALL</span>
+      </div>
+      <table class="score-table">
+        <thead>
+          <tr><th>Player</th><th>Kills</th><th>Deaths</th><th>K/D</th></tr>
+        </thead>
+        <tbody id="scoreboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Match End Overlay -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="card" style="max-width:520px; text-align:center;">
+      <div style="font-size:12px; font-weight:800; color:var(--muted); letter-spacing:0.12em;">MATCH OVER</div>
+      <h2 id="winnerText" style="margin:6px 0 14px; font-size:28px; color:#fde047;">VICTORY!</h2>
+      <table class="score-table" style="margin-bottom:16px;">
+        <thead>
+          <tr><th>Player</th><th>Kills</th><th>Deaths</th><th>K/D</th></tr>
+        </thead>
+        <tbody id="endScoreBody"></tbody>
+      </table>
+      <div class="actions-row" style="margin-bottom:0;">
+        <button id="btnRematch" class="btn btn-green">Play Again</button>
+        <button id="btnBackMenu" class="btn btn-ghost">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared UMD Game Engine (works online & 100% offline inside Android APK) -->
+  <script src="shared/constants.js"></script>
+  <script src="shared/simulation.js"></script>
+  <script src="audio.js"></script>
+  <script src="renderer.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
